@@ -1,10 +1,8 @@
 import React, {useCallback, useRef} from 'react';
 import {StyleSheet} from 'react-native';
 
+import RNDatePickerNativeComponent from './fabric/RNDatePickerNativeComponent';
 import {useModal} from './modal';
-import {getNativeComponent} from './modules';
-
-const NativeComponent = getNativeComponent();
 
 /** @type {React.FC<PlatformPickerProps>} */
 export const DatePickerIOS = (props) => {
@@ -38,7 +36,11 @@ export const DatePickerIOS = (props) => {
   if (props.modal) return null;
 
   return (
-    <NativeComponent {...modifiedProps} onStartShouldSetResponder={() => true} onResponderTerminationRequest={() => false} />
+    <RNDatePickerNativeComponent
+      {...modifiedProps}
+      onStartShouldSetResponder={() => true}
+      onResponderTerminationRequest={() => false}
+    />
   );
 };
 

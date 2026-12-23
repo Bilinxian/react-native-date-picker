@@ -39,8 +39,8 @@ public class DatePickerPackage extends BaseReactPackage {
                             DatePickerModuleImpl.NAME,
                             false, // canOverrideExistingModule
                             false, // needsEagerInit
-                            true, // hasConstants
-                            false // isCxxModule
+                            false, // isCxxModule
+                            true // isTurboModule
                     ));
             return moduleInfos;
         };

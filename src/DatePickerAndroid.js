@@ -1,9 +1,7 @@
 import React, {useCallback, useRef} from 'react';
 
+import RNDatePickerNativeComponent from './fabric/RNDatePickerNativeComponent';
 import {useModal} from './modal';
-import {getNativeComponent} from './modules';
-
-const NativeComponent = getNativeComponent();
 
 const height = 180;
 const timeModeWidth = 240;
@@ -62,7 +60,7 @@ export const DatePickerAndroid = React.memo((props) => {
 
   if (props.modal) return null;
 
-  return <NativeComponent {...modifiedProps} />;
+  return <RNDatePickerNativeComponent {...modifiedProps} />;
 });
 
 /** @param {PlatformPickerProps} props */
@@ -73,8 +71,7 @@ const getStyle = (props) => {
 
 /** @param {PlatformPickerProps} props */
 const getTimezoneOffsetInMinutes = (props) => {
-  // eslint-disable-next-line eqeqeq
-  if (props.timeZoneOffsetInMinutes == undefined) return undefined;
+  if (props.timeZoneOffsetInMinutes === undefined) return undefined;
   return props.timeZoneOffsetInMinutes;
 };
 

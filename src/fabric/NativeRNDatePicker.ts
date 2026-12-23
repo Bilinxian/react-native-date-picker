@@ -21,4 +21,4 @@ export interface Spec extends TurboModule {
   readonly onCancel: CodegenTypes.EventEmitter<CancelEvent>;
 }
 
-export default TurboModuleRegistry.get<Spec>('RNDatePicker');
+export default TurboModuleRegistry.getEnforcing<Spec>('RNDatePicker');
