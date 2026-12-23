@@ -1,5 +1,7 @@
 package com.henninghall.date_picker;
 
+import android.content.Context;
+
 import com.facebook.react.bridge.Dynamic;
 import com.henninghall.date_picker.models.Is24HourSource;
 import com.henninghall.date_picker.models.Mode;
@@ -55,9 +57,15 @@ public class State {
         put(DividerColorProp.name, dividerColorProp);
     }};
     public DerivedData derived;
+    private final Context context;
 
-    public State() {
+    public State(Context context) {
+        this.context = context;
         derived = new DerivedData(this);
+    }
+
+    public Context getContext() {
+        return context;
     }
 
     private Prop getProp(String name) {

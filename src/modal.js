@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { NativeEventEmitter, Platform } from 'react-native'
+import { Platform } from 'react-native'
 import { getNativeModule } from './modules'
 
 const NativeModule = getNativeModule()
@@ -76,14 +76,10 @@ export const useModal = ({ props, id }) => {
   useEffect(() => {
     if (shouldOpenModal(props, previousProps)) {
       closing.current = false
-      const params = Platform.select({
-        android: [props],
-        ios: [props, onConfirm, onCancel],
-      })
-      if (!params) throw Error('Unsupported platform')
-      NativeModule.openPicker(...params)
+      // iOS 与 Android 均为 TurboModule：结果通过 onConfirm / onCancel 事件回传，按 id 区分实例
+      NativeModule.openPicker(props)
     }
-  }, [onCancel, onConfirm, previousProps, props])
+  }, [previousProps, props])
 
   // close
   useEffect(() => {
@@ -94,12 +90,13 @@ export const useModal = ({ props, id }) => {
   }, [previousProps, props])
 
   useEffect(() => {
-    const eventEmitter = new NativeEventEmitter(NativeModule)
-    eventEmitter.addListener('onConfirm', onConfirm)
-    eventEmitter.addListener('onCancel', onCancel)
+    // 新架构 TurboModule EventEmitter：直接订阅 onConfirm / onCancel，返回值可单独 remove
+    const confirmSubscription = NativeModule.onConfirm(onConfirm)
+    const cancelSubscription = NativeModule.onCancel(onCancel)
+    // 只移除本实例的订阅；避免影响同时挂载的其他弹窗
     return () => {
-      eventEmitter.removeAllListeners('onConfirm')
-      eventEmitter.removeAllListeners('onCancel')
+      confirmSubscription.remove()
+      cancelSubscription.remove()
     }
   }, [onCancel, onConfirm])
 }

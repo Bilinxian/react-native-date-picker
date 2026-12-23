@@ -20,7 +20,6 @@ Pod::Spec.new do |s|
 
   s.dependency 'React-Core'
 
-  if ENV['RCT_NEW_ARCH_ENABLED'] == '1' then
-    install_modules_dependencies(s)
-  end
+  # RN 0.82 只有新架构；RNDatePickerModule 依赖 codegen 生成的 RNDatePickerSpecs，必须无条件引入
+  install_modules_dependencies(s)
 end

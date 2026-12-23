@@ -101,7 +101,7 @@ public class DerivedData {
 
     public boolean usesAmPm(){
         if(state.getIs24HourSource() == locale) return LocaleUtils.localeUsesAmPm(state.getLocale());
-        return Utils.deviceUsesAmPm();
+        return Utils.deviceUsesAmPm(state.getContext());
     }
 
     public boolean hasOnly2Wheels(){

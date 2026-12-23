@@ -2,62 +2,54 @@ package com.henninghall.date_picker;
 
 import android.view.View;
 
-import com.facebook.react.bridge.Arguments;
-import com.facebook.react.bridge.WritableMap;
-import com.facebook.react.modules.core.DeviceEventManagerModule;
-import com.facebook.react.uimanager.events.RCTEventEmitter;
+import com.facebook.react.bridge.ReactContext;
+import com.facebook.react.uimanager.UIManagerHelper;
+import com.facebook.react.uimanager.events.EventDispatcher;
 import com.henninghall.date_picker.ui.SpinnerState;
 
 import java.util.Calendar;
 
+/**
+ * 内联 PickerView 的 Fabric 事件入口。
+ * 弹窗里的 PickerView 不在 React 树上，这里会直接跳过。
+ */
 public class Emitter {
 
-    private static RCTEventEmitter eventEmitter(){
-        return DatePickerPackage.context.getJSModule(RCTEventEmitter.class);
-    }
-
-    private static DeviceEventManagerModule.RCTDeviceEventEmitter deviceEventEmitter(){
-        return DatePickerPackage.context.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter.class);
-    }
-
     public static void onSpinnerStateChange(SpinnerState spinnerState, String id, View view) {
-        WritableMap event = Arguments.createMap();
-        event.putString("spinnerState", spinnerState.toString());
-        event.putString("id", id);
-        if(BuildConfig.IS_NEW_ARCHITECTURE_ENABLED){
-            deviceEventEmitter().emit("spinnerStateChange", event);
+        EventDispatcher dispatcher = getDispatcher(view);
+        if (dispatcher == null) {
+            return;
         }
-        else {
-            eventEmitter().receiveEvent(view.getId(),"spinnerStateChange",event);
-        }
+        dispatcher.dispatchEvent(
+                new SpinnerStateChangeEvent(
+                        UIManagerHelper.getSurfaceId(view),
+                        view.getId(),
+                        spinnerState.toString(),
+                        id));
     }
 
     public static void onDateChange(Calendar date, String displayValueString, String id, View view) {
-        WritableMap event = Arguments.createMap();
-        String dateString = Utils.dateToIso(date);
-        event.putString("date", dateString);
-        event.putString("dateString", displayValueString);
-        event.putString("id", id);
-        if(BuildConfig.IS_NEW_ARCHITECTURE_ENABLED){
-            deviceEventEmitter().emit("dateChange", event);
+        EventDispatcher dispatcher = getDispatcher(view);
+        if (dispatcher == null) {
+            return;
         }
-        else {
-            eventEmitter().receiveEvent(view.getId(),"dateChange",event);
+        dispatcher.dispatchEvent(
+                new DateChangeEvent(
+                        UIManagerHelper.getSurfaceId(view),
+                        view.getId(),
+                        Utils.dateToIso(date),
+                        displayValueString,
+                        id));
+    }
+
+    private static EventDispatcher getDispatcher(View view) {
+        if (view == null || view.getId() == View.NO_ID) {
+            return null;
         }
+        if (!(view.getContext() instanceof ReactContext)) {
+            return null;
+        }
+        return UIManagerHelper.getEventDispatcherForReactTag(
+                (ReactContext) view.getContext(), view.getId());
     }
-    public static void onConfirm(String date, String id) {
-        WritableMap event = Arguments.createMap();
-        event.putString("date", date);
-        event.putString("id", id);
-        deviceEventEmitter().emit("onConfirm", event);
-    }
-
-    public static void onCancel(String id) {
-        WritableMap event = Arguments.createMap();
-        event.putString("id", id);
-        deviceEventEmitter().emit("onCancel", event);
-    }
-
-
-
 }

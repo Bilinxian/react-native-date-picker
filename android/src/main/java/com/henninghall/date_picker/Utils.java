@@ -1,10 +1,10 @@
 package com.henninghall.date_picker;
 
 
+import android.content.Context;
 import android.text.format.DateFormat;
 import android.text.format.DateUtils;
 
-import com.facebook.react.bridge.ReactApplicationContext;
 import com.henninghall.date_picker.models.WheelType;
 
 import net.time4j.PrettyTime;
@@ -20,8 +20,8 @@ import java.util.TimeZone;
 
 public class Utils {
 
-    public static boolean deviceUsesAmPm(){
-        return !DateFormat.is24HourFormat(DatePickerPackage.context);
+    public static boolean deviceUsesAmPm(Context context){
+        return !DateFormat.is24HourFormat(context);
     }
 
     public static String printToday(Locale locale) {
@@ -101,15 +101,14 @@ public class Utils {
         return option1;
     }
 
-    public static String getLocalisedStringFromResources(Locale locale, String tagName) {
-        ReactApplicationContext context = DatePickerPackage.context;
+    public static String getLocalisedStringFromResources(Locale locale, String tagName, Context context) {
         int selectedKey = context.getResources().getIdentifier(tagName,"string", context.getPackageName());
         String localisedText = LocaleUtils.getLocaleStringResource(locale, selectedKey, context);
         return localisedText;
     }
 
-    public static int toDp(int pixels){
-        return (int) (pixels * DatePickerPackage.context.getResources().getDisplayMetrics().density);
+    public static int toDp(int pixels, Context context){
+        return (int) (pixels * context.getResources().getDisplayMetrics().density);
     }
 
     public static String toPaddedMinutes(int minutes){

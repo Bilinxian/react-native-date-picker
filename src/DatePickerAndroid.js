@@ -1,18 +1,17 @@
-import React, { useCallback, useEffect, useRef } from 'react'
-import { NativeEventEmitter } from 'react-native'
-import { useModal } from './modal'
-import { getNativeComponent, getNativeModule } from './modules'
+import React, {useCallback, useRef} from 'react';
 
-const NativeComponent = getNativeComponent()
-const NativeModule = getNativeModule()
+import {useModal} from './modal';
+import {getNativeComponent} from './modules';
 
-const height = 180
-const timeModeWidth = 240
-const defaultWidth = 310
+const NativeComponent = getNativeComponent();
+
+const height = 180;
+const timeModeWidth = 240;
+const defaultWidth = 310;
 
 /** @type {React.FC<PlatformPickerProps>} */
 export const DatePickerAndroid = React.memo((props) => {
-  const thisId = useRef(Math.random().toString()).current
+  const thisId = useRef(Math.random().toString()).current;
 
   const onChange = useCallback(
     /**
@@ -20,15 +19,16 @@ export const DatePickerAndroid = React.memo((props) => {
      * @param {{ nativeEvent: Data } | Data & { nativeEvent: undefined }} e
      */
     (e) => {
-      const { date, id, dateString } = e.nativeEvent ?? e
-      const newArch = id !== null
-      if (newArch && id !== thisId) return
-      const jsDate = fromIsoWithTimeZoneOffset(date)
-      if (props.onDateChange) props.onDateChange(jsDate)
-      if (props.onDateStringChange) props.onDateStringChange(dateString)
+      const nativeEvent = e?.nativeEvent ?? e;
+      if (!nativeEvent) return;
+      const {date, id, dateString} = nativeEvent;
+      if (id != null && id !== thisId) return;
+      const jsDate = fromIsoWithTimeZoneOffset(date);
+      if (props.onDateChange) props.onDateChange(jsDate);
+      if (props.onDateStringChange) props.onDateStringChange(dateString);
     },
-    [props, thisId]
-  )
+    [props, thisId],
+  );
 
   const onSpinnerStateChanged = useCallback(
     /**
@@ -36,23 +36,14 @@ export const DatePickerAndroid = React.memo((props) => {
      * @param {{ nativeEvent: SpinnerStateData } | SpinnerStateData & { nativeEvent: undefined }} e
      */
     (e) => {
-      const { spinnerState, id } = e.nativeEvent ?? e
-      const newArch = id !== null
-      if (newArch && id !== thisId) return
-      props.onStateChange && props.onStateChange(spinnerState)
+      const nativeEvent = e?.nativeEvent ?? e;
+      if (!nativeEvent) return;
+      const {spinnerState, id} = nativeEvent;
+      if (id != null && id !== thisId) return;
+      props.onStateChange && props.onStateChange(spinnerState);
     },
-    [props, thisId]
-  )
-
-  useEffect(() => {
-    const eventEmitter = new NativeEventEmitter(NativeModule)
-    eventEmitter.addListener('dateChange', onChange)
-    eventEmitter.addListener('spinnerStateChange', onSpinnerStateChanged)
-    return () => {
-      eventEmitter.removeAllListeners('dateChange')
-      eventEmitter.removeAllListeners('spinnerStateChange')
-    }
-  }, [onChange, onSpinnerStateChanged])
+    [props, thisId],
+  );
 
   /** @type {NativeProps}  */
   const modifiedProps = {
@@ -64,28 +55,28 @@ export const DatePickerAndroid = React.memo((props) => {
     timezoneOffsetInMinutes: getTimezoneOffsetInMinutes(props),
     style: getStyle(props),
     onChange,
-    onStateChange: onSpinnerStateChanged,
-  }
+    onSpinnerStateChange: onSpinnerStateChanged,
+  };
 
-  useModal({ props: modifiedProps, id: thisId })
+  useModal({props: modifiedProps, id: thisId});
 
-  if (props.modal) return null
+  if (props.modal) return null;
 
-  return <NativeComponent {...modifiedProps} />
-})
+  return <NativeComponent {...modifiedProps} />;
+});
 
 /** @param {PlatformPickerProps} props */
 const getStyle = (props) => {
-  const width = props.mode === 'time' ? timeModeWidth : defaultWidth
-  return [{ width, height }, props.style]
-}
+  const width = props.mode === 'time' ? timeModeWidth : defaultWidth;
+  return [{width, height}, props.style];
+};
 
 /** @param {PlatformPickerProps} props */
 const getTimezoneOffsetInMinutes = (props) => {
   // eslint-disable-next-line eqeqeq
-  if (props.timeZoneOffsetInMinutes == undefined) return undefined
-  return props.timeZoneOffsetInMinutes
-}
+  if (props.timeZoneOffsetInMinutes == undefined) return undefined;
+  return props.timeZoneOffsetInMinutes;
+};
 
 /**
  * @template {Date | undefined} T
@@ -94,14 +85,14 @@ const getTimezoneOffsetInMinutes = (props) => {
  * */
 const toIsoWithTimeZoneOffset = (date) => {
   /** @ts-ignore */
-  if (!date) return undefined
+  if (!date) return undefined;
   /** @ts-ignore */
-  return date.toISOString()
-}
+  return date.toISOString();
+};
 
 /** @param {string} timestamp */
 const fromIsoWithTimeZoneOffset = (timestamp) => {
-  return new Date(timestamp)
-}
+  return new Date(timestamp);
+};
 
-export default DatePickerAndroid
+export default DatePickerAndroid;

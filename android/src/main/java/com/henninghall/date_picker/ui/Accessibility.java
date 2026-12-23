@@ -8,7 +8,6 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.accessibilityservice.AccessibilityServiceInfo;
 
-import com.henninghall.date_picker.DatePickerPackage;
 import com.henninghall.date_picker.Utils;
 import com.henninghall.date_picker.pickers.Picker;
 
@@ -18,10 +17,15 @@ import java.util.List;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 public class Accessibility {
-    private final static AccessibilityManager systemManager = (AccessibilityManager) DatePickerPackage.context
-            .getApplicationContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
-
     private static Locale mLocale = Locale.getDefault();
+
+    private static AccessibilityManager getManager(Context context) {
+        if (context == null) {
+            return null;
+        }
+        return (AccessibilityManager) context.getApplicationContext()
+                .getSystemService(Context.ACCESSIBILITY_SERVICE);
+    }
 
     public static void setLocale(Locale nextLocale) {
         mLocale = nextLocale;
@@ -39,14 +43,12 @@ public class Accessibility {
      * time. Following code aims to fix this issue.
      */
     public static boolean shouldAllowScroll(View view) {
+        AccessibilityManager systemManager = getManager(view.getContext());
         // If TalkBack isn't active, always proceed without suppressing touch events
-        if (!systemManager.isTouchExplorationEnabled()) {
+        if (systemManager == null || !systemManager.isTouchExplorationEnabled()) {
             return true;
         }
-        if (Build.VERSION.SDK_INT >= 21) {
-            return view.isAccessibilityFocused();
-        }
-        return false;
+        return view.isAccessibilityFocused();
     }
 
     /**
@@ -82,7 +84,8 @@ public class Accessibility {
         });
     }
 
-    public static boolean isAccessibilityEnabled() {
+    public static boolean isAccessibilityEnabled(Context context) {
+        AccessibilityManager systemManager = getManager(context);
         if (systemManager == null) {
             return false;
         }
@@ -93,14 +96,18 @@ public class Accessibility {
     /**
      * Checks if the accessibility service responsible of spoken feedback is active
      */
-    public static boolean isSpokenFeedbackEnabled() {
-        return hasAccessibilityFeatureTypeEnabled(AccessibilityServiceInfo.FEEDBACK_SPOKEN);
+    public static boolean isSpokenFeedbackEnabled(Context context) {
+        return hasAccessibilityFeatureTypeEnabled(context, AccessibilityServiceInfo.FEEDBACK_SPOKEN);
     }
 
     /**
      * Get a list of accessibility services currently active
      */
-    private static boolean hasAccessibilityFeatureTypeEnabled(int type) {
+    private static boolean hasAccessibilityFeatureTypeEnabled(Context context, int type) {
+        AccessibilityManager systemManager = getManager(context);
+        if (systemManager == null) {
+            return false;
+        }
         List<AccessibilityServiceInfo> enabledServices = systemManager.getEnabledAccessibilityServiceList(type);
 
         return enabledServices != null && enabledServices.size() > 0;
@@ -116,7 +123,8 @@ public class Accessibility {
      * accessibility events or using accessibilityLiveRegion.
      */
     public static void announce(String message, View host) {
-        if (!isAccessibilityEnabled() || !isSpokenFeedbackEnabled()) {
+        Context context = host.getContext();
+        if (!isAccessibilityEnabled(context) || !isSpokenFeedbackEnabled(context)) {
             return;
         }
 
@@ -145,18 +153,18 @@ public class Accessibility {
         String message = pickerValueToDisplayedValue(picker, newValue);
         event.getText().add(message);
 
-        sendEvent(event);
+        sendEvent(event, picker.getView().getContext());
     }
 
-    private static String getContentDescriptionLabel(String tagName) {
-        return Utils.getLocalisedStringFromResources(Accessibility.getLocale(), tagName + "_description");
+    private static String getContentDescriptionLabel(String tagName, Context context) {
+        return Utils.getLocalisedStringFromResources(Accessibility.getLocale(), tagName + "_description", context);
     }
 
     public static String getContentDescription(Picker picker) {
         String tagName = picker.getView().getTag().toString();
         int currentValue = picker.getValue();
         String currentDisplayValue = pickerValueToDisplayedValue(picker, currentValue);
-        String label = getContentDescriptionLabel(tagName);
+        String label = getContentDescriptionLabel(tagName, picker.getView().getContext());
 
         return currentDisplayValue + ", " + label;
     }
@@ -169,7 +177,8 @@ public class Accessibility {
         return event;
     }
 
-    public static void sendEvent(AccessibilityEvent event) {
+    public static void sendEvent(AccessibilityEvent event, Context context) {
+        AccessibilityManager systemManager = getManager(context);
         if (systemManager == null || !systemManager.isEnabled()) {
             return;
         }
@@ -189,18 +198,13 @@ public class Accessibility {
 
         // Inform that we want to send and receive scrolling-related actions
         // Enables us to handle special accessibility-only scroll-events created by TalkBack
-        if (Build.VERSION.SDK_INT >= 21) {
-            AccessibilityNodeInfo.AccessibilityAction increaseValue = new AccessibilityNodeInfo.AccessibilityAction(
-                    AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, "Increase value");
-            AccessibilityNodeInfo.AccessibilityAction decreaseValue = new AccessibilityNodeInfo.AccessibilityAction(
-                    AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, "Decrease value");
+        AccessibilityNodeInfo.AccessibilityAction increaseValue = new AccessibilityNodeInfo.AccessibilityAction(
+                AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, "Increase value");
+        AccessibilityNodeInfo.AccessibilityAction decreaseValue = new AccessibilityNodeInfo.AccessibilityAction(
+                AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, "Decrease value");
 
-            info.addAction(increaseValue);
-            info.addAction(decreaseValue);
+        info.addAction(increaseValue);
+        info.addAction(decreaseValue);
 
-        } else {
-            info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
-            info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
-        }
     }
 }

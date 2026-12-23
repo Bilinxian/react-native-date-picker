@@ -1,0 +1,183 @@
+#import "RNDatePickerModule.h"
+
+#import <React/RCTConvert.h>
+#import "DatePicker.h"
+
+// 实现在 RNDatePickerManager.mm
+@interface RCTConvert (UIDatePicker)
++ (UIDatePickerMode)UIDatePickerMode:(id)json;
+@end
+
+@implementation RNDatePickerModule
+{
+  UIViewController *_topViewController;
+}
+
++ (NSString *)moduleName
+{
+  return @"RNDatePicker";
+}
+
++ (BOOL)requiresMainQueueSetup
+{
+  return NO;
+}
+
+- (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
+    (const facebook::react::ObjCTurboModule::InitParams &)params
+{
+  return std::make_shared<facebook::react::NativeRNDatePickerSpecJSI>(params);
+}
+
+// 结果通过 onConfirm / onCancel 事件回传（与 Android 一致），id 用于区分同时挂载的多个弹窗
+- (void)openPicker:(NSDictionary *)props
+{
+    NSString *pickerId = [RCTConvert NSString:[props objectForKey:@"id"]];
+
+    dispatch_async(dispatch_get_main_queue(), ^{
+
+        bool iPad = [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad;
+        UIViewController *rootViewController = [UIApplication sharedApplication].delegate.window.rootViewController;
+        CGRect rootBounds = rootViewController.view.bounds;
+        NSString * title = [RCTConvert NSString:[props objectForKey:@"title"]];
+        title = [title isEqualToString:@""] ? nil : title;
+        NSString * confirmText = [RCTConvert NSString:[props objectForKey:@"confirmText"]];
+        NSString * cancelText = [RCTConvert NSString:[props objectForKey:@"cancelText"]];
+        DatePicker* picker = [[DatePicker alloc] init];
+        [picker setup];
+
+        UIAlertController *alertController = [UIAlertController alertControllerWithTitle:title message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+        UIView * alertView = alertController.view;
+
+        CGRect pickerBounds = picker.bounds;
+
+
+        // Detect the content size category
+        UIContentSizeCategory contentSize = UIApplication.sharedApplication.preferredContentSizeCategory;
+        int heightIncrement = 0;
+
+        // Adjust height based on content size category
+        if ([contentSize isEqualToString:UIContentSizeCategoryAccessibilityLarge]) {
+            heightIncrement = 15;
+        } else if ([contentSize isEqualToString:UIContentSizeCategoryAccessibilityExtraLarge]) {
+            heightIncrement = 40;
+        } else if ([contentSize isEqualToString:UIContentSizeCategoryAccessibilityExtraExtraLarge]) {
+            heightIncrement = 70;
+        } else if ([contentSize isEqualToString:UIContentSizeCategoryAccessibilityExtraExtraExtraLarge]) {
+            heightIncrement = 90;
+        }
+
+        // height
+        double pickerHeight = [self getPickerHeight:alertView];
+        int alertHeightPx = iPad ? (title ? 300 : 260) : (title ? 370 + heightIncrement : 340 + heightIncrement);
+        NSLayoutConstraint *height = [NSLayoutConstraint constraintWithItem:alertView attribute:NSLayoutAttributeHeight relatedBy:NSLayoutRelationEqual toItem:nil attribute:NSLayoutAttributeNotAnAttribute multiplier:1 constant:alertHeightPx];
+        [alertView addConstraint:height];
+        pickerBounds.size.height = pickerHeight;
+
+        // width
+        double pickerWidth = [self getPickerWidth:alertView];
+        int alertWidthPx = pickerWidth;
+        NSLayoutConstraint *width = [NSLayoutConstraint constraintWithItem:alertView attribute:NSLayoutAttributeWidth relatedBy:NSLayoutRelationEqual toItem:nil attribute:NSLayoutAttributeNotAnAttribute multiplier:1 constant:alertWidthPx];
+        [alertView addConstraint:width];
+        pickerBounds.size.width = pickerWidth;
+
+        // top padding
+        pickerBounds.origin.y += iPad ? (title ? 20: 5) : (title ? 30 : 10);
+
+        [picker setFrame: pickerBounds];
+
+        NSDate * _Nonnull date = [RCTConvert NSDate:[props objectForKey:@"date"]];
+        [picker setDate:date];
+
+        NSDate * minimumDate = [RCTConvert NSDate:[props objectForKey:@"minimumDate"]];
+        if(minimumDate) [picker setMinimumDate:minimumDate];
+
+        NSDate * maximumDate = [RCTConvert NSDate:[props objectForKey:@"maximumDate"]];
+        if(maximumDate) [picker setMaximumDate:maximumDate];
+
+        NSString * textColor = [RCTConvert NSString:[props objectForKey:@"textColor"]];
+        if(textColor) [picker setTextColorProp:textColor];
+
+        UIDatePickerMode mode = [RCTConvert UIDatePickerMode:[props objectForKey:@"mode"]];
+        [picker setDatePickerMode:mode];
+
+        NSLocale * locale = [RCTConvert NSLocale:[props objectForKey:@"locale"]];
+        if(locale) [picker setLocale:locale];
+
+        int minuteInterval = [RCTConvert int:[props objectForKey:@"minuteInterval"]];
+        [picker setMinuteInterval:minuteInterval];
+
+        NSString * timeZoneProp = [props valueForKey:@"timeZoneOffsetInMinutes"];
+        if(timeZoneProp) [picker setTimeZoneOffsetInMinutes:timeZoneProp];
+
+        if(@available(iOS 13, *)) {
+            NSString * _Nonnull theme = [RCTConvert NSString:[props objectForKey:@"theme"]];
+            if ([theme isEqualToString:@"light"]) {
+                alertController.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;
+            } else if ([theme isEqualToString:@"dark"]) {
+                alertController.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+            } else {
+                alertController.overrideUserInterfaceStyle = UIUserInterfaceStyleUnspecified;
+            }
+        }
+
+        [alertView addSubview:picker];
+
+        __weak __typeof(self) weakSelf = self;
+        UIAlertAction *confirmAction = [UIAlertAction actionWithTitle:confirmText style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            NSMutableDictionary *body = [@{ @"timestamp": @(picker.date.timeIntervalSince1970 * 1000.0) } mutableCopy];
+            if (pickerId) body[@"id"] = pickerId;
+            [weakSelf emitOnConfirm:body];
+        }];
+        UIAlertAction *cancelAction = [UIAlertAction actionWithTitle:cancelText style:UIAlertActionStyleCancel handler:^(UIAlertAction *action) {
+            [weakSelf emitOnCancel:pickerId ? @{ @"id": pickerId } : @{}];
+        }];
+
+        [alertController addAction:cancelAction];
+        [alertController addAction:confirmAction];
+
+        if (@available(iOS 9.0, *)) {
+            alertController.preferredAction = confirmAction;
+        }
+
+        // ipad needs to display the picker in a popover
+        if (iPad) {
+            UIPopoverPresentationController *popPresenter = [alertController popoverPresentationController];
+            popPresenter.sourceRect = CGRectMake(CGRectGetMidX(rootBounds), CGRectGetMidY(rootBounds),0,0);
+            popPresenter.sourceView = rootViewController.view;
+            popPresenter.presentingViewController.preferredContentSize = CGSizeMake(pickerWidth, alertHeightPx);
+            [popPresenter setPermittedArrowDirections: (UIPopoverArrowDirection) 0];
+        }
+
+        // Finding the top view controller which is neccessary to be able to show the picker from within modal
+        self->_topViewController = rootViewController;
+        while (self->_topViewController.presentedViewController){
+            self->_topViewController = self->_topViewController.presentedViewController;
+        }
+        [self->_topViewController presentViewController:alertController animated:YES completion:nil];
+    });
+
+}
+
+- (void)closePicker
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self->_topViewController dismissViewControllerAnimated:YES completion:nil];
+    });
+}
+
+- (double) getPickerWidth :(UIView *) alertView
+{
+    bool iPad = [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad;
+    bool isLandscape = UIDeviceOrientationIsLandscape([UIDevice currentDevice].orientation);
+    if(iPad) return 320;
+    if (isLandscape) return 320;
+    return alertView.bounds.size.width - 15;
+}
+
+- (double) getPickerHeight :(UIView *) alertView
+{
+    return 216;
+}
+
+@end

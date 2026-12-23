@@ -1,94 +1,87 @@
 /** @param {string | undefined} c **/
 export function colorToHex(c) {
-  if (c === undefined) return c
-  if (c === 'none') return c
-  if (c.includes('rgb')) return rgb2hex(parseRgb(c))
-  if (c.includes('hsl')) return hsl2hex(parseHsl(c))
+  if (c === undefined) return c;
+  if (c === 'none') return c;
+  if (c.includes('rgb')) return rgb2hex(parseRgb(c));
+  if (c.includes('hsl')) return hsl2hex(parseHsl(c));
   if (c.includes('#')) {
-    if (!isValidHex(c)) throw Error('Invalid color: ' + c)
-    if (c.length === 4) return '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]
-    if (c.length === 7) return c
+    if (!isValidHex(c)) throw Error(`Invalid color: ${c}`);
+    if (c.length === 4) return `#${c[1]}${c[1]}${c[2]}${c[2]}${c[3]}${c[3]}`;
+    if (c.length === 7) return c;
   }
-  const colorFromName = colorNameToHex(c)
-  if (colorFromName) return colorFromName
-  throw Error('Invalid color: ' + c)
+  const colorFromName = colorNameToHex(c);
+  if (colorFromName) return colorFromName;
+  throw Error(`Invalid color: ${c}`);
 }
 
 /** @param {string} color **/
 function isValidHex(color) {
-  return /^#([0-9A-Fa-f]{3}){1,2}$/i.test(color)
+  return /^#([0-9A-Fa-f]{3}){1,2}$/i.test(color);
 }
 
 /** @param {string} rgb **/
 function parseRgb(rgb) {
-  const match = rgb.match(
-    /^rgba?[\s+]?\([\s+]?(\d+)[\s+]?,[\s+]?(\d+)[\s+]?,[\s+]?(\d+)[\s+]?/i
-  )
-  if (!match) throw Error('Invalid color: ' + rgb)
-  return match.slice(1)
+  const match = rgb.match(/^rgba?[\s+]?\([\s+]?(\d+)[\s+]?,[\s+]?(\d+)[\s+]?,[\s+]?(\d+)[\s+]?/i);
+  if (!match) throw Error(`Invalid color: ${rgb}`);
+  return match.slice(1);
 }
 
 /** @param {string[]} rgbArray **/
 function rgb2hex(rgbArray) {
   if (rgbArray.length !== 3) {
-    return ''
+    return '';
   }
-  return (
-    '#' +
-    parseInt(rgbArray[0], 10).toString(16).padStart(2, '0') +
-    parseInt(rgbArray[1], 10).toString(16).padStart(2, '0') +
-    parseInt(rgbArray[2], 10).toString(16).padStart(2, '0')
-  )
+  return `#${parseInt(rgbArray[0], 10).toString(16).padStart(2, '0')}${parseInt(rgbArray[1], 10)
+    .toString(16)
+    .padStart(2, '0')}${parseInt(rgbArray[2], 10).toString(16).padStart(2, '0')}`;
 }
 
 /**
  * @param {string} hsl
  */
 function parseHsl(hsl) {
-  const matches = hsl.match(
-    /^hsla*\((\d{1,3})\s*[, ]\s*(\d{1,3})%\s*[, ]\s*(\d{1,3})%.*\)/i
-  )
+  const matches = hsl.match(/^hsla*\((\d{1,3})\s*[, ]\s*(\d{1,3})%\s*[, ]\s*(\d{1,3})%.*\)/i);
 
   if (matches === null) {
-    throw Error('Invalid color: ' + hsl)
+    throw Error(`Invalid color: ${hsl}`);
   }
 
   // @ts-ignore
-  const h = matches[1] / 360
+  const h = matches[1] / 360;
   // @ts-ignore
-  const s = matches[2] / 100
+  const s = matches[2] / 100;
   // @ts-ignore
-  const l = matches[3] / 100
-  return [h, s, l]
+  const l = matches[3] / 100;
+  return [h, s, l];
 }
 
 /** @param {(number)[]} hslArray **/
 function hsl2hex(hslArray) {
   if (hslArray.length !== 3) {
-    return ''
+    return '';
   }
 
-  const [h, s, l] = hslArray
+  const [h, s, l] = hslArray;
 
-  var r, g, b
+  var r, g, b;
 
   if (s === 0) {
-    r = g = b = l
+    r = g = b = l;
   } else {
     const hue2rgb = (p, q, t) => {
-      if (t < 0) t += 1
-      if (t > 1) t -= 1
-      if (t < 1 / 6) return p + (q - p) * 6 * t
-      if (t < 1 / 2) return q
-      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
-      return p
-    }
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
 
-    const q = l < 0.5 ? l * (1 + s) : l + s - l * s
-    const p = 2 * l - q
-    r = hue2rgb(p, q, h + 1 / 3)
-    g = hue2rgb(p, q, h)
-    b = hue2rgb(p, q, h - 1 / 3)
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    r = hue2rgb(p, q, h + 1 / 3);
+    g = hue2rgb(p, q, h);
+    b = hue2rgb(p, q, h - 1 / 3);
   }
 
   return rgb2hex([
@@ -98,7 +91,7 @@ function hsl2hex(hslArray) {
     Math.round(g * 255),
     // @ts-ignore
     Math.round(b * 255),
-  ])
+  ]);
 }
 
 /**
@@ -248,6 +241,6 @@ function colorNameToHex(color) {
     whitesmoke: '#f5f5f5',
     yellow: '#ffff00',
     yellowgreen: '#9acd32',
-  }
-  return colors[color.toLowerCase()]
+  };
+  return colors[color.toLowerCase()];
 }

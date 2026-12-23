@@ -14,6 +14,7 @@ import android.widget.TextView;
 
 import com.facebook.react.bridge.Callback;
 import com.facebook.react.bridge.Dynamic;
+import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReadableMap;
 import com.facebook.react.bridge.ReadableMapKeySetIterator;
 import com.henninghall.date_picker.ui.SpinnerState;
@@ -25,8 +26,12 @@ public class DatePickerModuleImpl {
 
     public static final String NAME = "RNDatePicker";
     private AlertDialog dialog;
+    private final DatePickerModule host;
+    private final ReactApplicationContext context;
 
-    DatePickerModuleImpl(Context context) {
+    DatePickerModuleImpl(ReactApplicationContext context, DatePickerModule host) {
+        this.context = context;
+        this.host = host;
         ApplicationStarter.initialize(context, false); // false = no need to prefetch on time data background tread
     }
 
@@ -35,14 +40,14 @@ public class DatePickerModuleImpl {
         Callback onConfirm = new Callback() {
             @Override
             public void invoke(Object... objects) {
-                Emitter.onConfirm(picker.getDate(), picker.getPickerId());
+                host.emitConfirmEvent(picker.getDate(), picker.getPickerId());
             }
         };
 
         Callback onCancel = new Callback() {
             @Override
             public void invoke(Object... objects) {
-                Emitter.onCancel(picker.getPickerId());
+                host.emitCancelEvent(picker.getPickerId());
             }
         };
 
@@ -61,7 +66,7 @@ public class DatePickerModuleImpl {
         final String buttonColor = props.getString("buttonColor");
         final View pickerWithMargin = withTopMargin(picker);
 
-        AlertDialog dialog = new AlertDialogBuilder(DatePickerPackage.context.getCurrentActivity(), getTheme(props))
+        AlertDialog dialog = new AlertDialogBuilder(context.getCurrentActivity(), getTheme(props))
                 .setColoredTitle(props)
                 .setCancelable(true)
                 .setView(pickerWithMargin)
@@ -115,8 +120,8 @@ public class DatePickerModuleImpl {
         int height = 180;
         LinearLayout.LayoutParams rootLayoutParams = new LinearLayout.LayoutParams(
                 RelativeLayout.LayoutParams.MATCH_PARENT,
-                Utils.toDp(height));
-        PickerView picker = new PickerView(rootLayoutParams);
+                Utils.toDp(height, context));
+        PickerView picker = new PickerView(context, rootLayoutParams);
         ReadableMapKeySetIterator iterator = props.keySetIterator();
         while(iterator.hasNextKey()){
             String key = iterator.nextKey();
@@ -146,13 +151,13 @@ public class DatePickerModuleImpl {
     }
 
     private View withTopMargin(PickerView view) {
-        LinearLayout linearLayout = new LinearLayout(DatePickerPackage.context);
+        LinearLayout linearLayout = new LinearLayout(context);
         linearLayout.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
         ));
         linearLayout.addView(view);
-        linearLayout.setPadding(0, Utils.toDp(20),0,0);
+        linearLayout.setPadding(0, Utils.toDp(20, context),0,0);
         return linearLayout;
     }
 
@@ -167,12 +172,13 @@ public class DatePickerModuleImpl {
                 this.setTitle(title);
                 return this;
             }
-            TextView coloredTitle = new TextView(DatePickerPackage.context.getCurrentActivity());
+            Context titleContext = getContext();
+            TextView coloredTitle = new TextView(titleContext);
             coloredTitle.setText(title);
             TypedValue typedValue = new TypedValue();
-            Resources.Theme theme = DatePickerPackage.context.getCurrentActivity().getTheme();
+            Resources.Theme theme = titleContext.getTheme();
             theme.resolveAttribute(android.R.attr.dialogPreferredPadding, typedValue, true);
-            int paddingInPixels = TypedValue.complexToDimensionPixelSize(typedValue.data, DatePickerPackage.context.getResources().getDisplayMetrics());
+            int paddingInPixels = TypedValue.complexToDimensionPixelSize(typedValue.data, titleContext.getResources().getDisplayMetrics());
             coloredTitle.setPadding(paddingInPixels, paddingInPixels, paddingInPixels, 0);
             coloredTitle.setTextSize(20F);
             int color = Color.parseColor(textColor);

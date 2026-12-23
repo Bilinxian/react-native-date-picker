@@ -24,7 +24,7 @@ public class DatePickerManagerImpl {
   }
 
   public static PickerView createViewInstance(ThemedReactContext context) {
-    return new PickerView(new LinearLayout.LayoutParams(
+    return new PickerView(context, new LinearLayout.LayoutParams(
             RelativeLayout.LayoutParams.MATCH_PARENT,
             RelativeLayout.LayoutParams.MATCH_PARENT
     ));

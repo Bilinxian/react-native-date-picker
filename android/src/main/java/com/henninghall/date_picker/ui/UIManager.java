@@ -18,8 +18,8 @@ import java.util.Calendar;
 public class UIManager {
     private final State state;
     private final View rootView;
-    private Wheels wheels;
-    private WheelScroller wheelScroller = new WheelScroller();
+    private final Wheels wheels;
+    private final WheelScroller wheelScroller = new WheelScroller();
     private WheelChangeListenerImpl onWheelChangeListener;
 
     public UIManager(State state, View rootView){
